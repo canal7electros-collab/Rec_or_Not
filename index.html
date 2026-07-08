@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rec or Not">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Rec or Not</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; width:100%; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#111; color:#fff; user-select:none; -webkit-user-select:none; }
+  body { position:fixed; inset:0; }
+  .view { position:absolute; inset:0; display:none; flex-direction:column; }
+  .view.on { display:flex; }
+
+  /* ---------- Accueil ---------- */
+  #home { align-items:center; justify-content:center; gap:26px; padding:28px; text-align:center; background:radial-gradient(circle at 50% 30%, #1d1d20, #0d0d0f); }
+  #home h1 { font-size:26px; font-weight:800; letter-spacing:.5px; }
+  #home .sub { font-size:14px; color:#8a8a92; max-width:320px; line-height:1.5; }
+  .roles { display:flex; flex-direction:column; gap:16px; width:100%; max-width:340px; margin-top:6px; }
+  .home-ctrls { display:flex; flex-direction:column; gap:12px; width:100%; max-width:340px; }
+  .role-btn { padding:22px; border-radius:20px; border:1.5px solid #34343a; background:#17171a; color:#fff; font-size:19px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:14px; justify-content:center; transition:transform .08s, background .15s; }
+  .role-btn:active { transform:scale(.97); background:#202024; }
+  .role-btn small { display:block; font-size:12.5px; font-weight:500; color:#8a8a92; margin-top:4px; }
+  .role-btn .ic { font-size:26px; }
+  .status { position:absolute; top:calc(env(safe-area-inset-top) + 12px); left:0; right:0; text-align:center; font-size:12px; color:#6f6f78; letter-spacing:.3px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#e6b800; margin-right:6px; vertical-align:middle; transition:background .2s; }
+  .dot.ok { background:#22c55e; } .dot.off { background:#ef4444; }
+
+  /* ---------- Télécommande ---------- */
+  #remote { background:#0d0d0f; }
+  .rm-head { flex:0 0 auto; padding:calc(env(safe-area-inset-top) + 14px) 18px 6px; display:flex; align-items:center; justify-content:space-between; }
+  .rm-title { font-size:15px; font-weight:700; color:#cfcfd6; }
+  .rm-back { font-size:14px; color:#8a8a92; background:none; border:none; cursor:pointer; padding:6px; }
+  .rm-sub { flex:0 0 auto; text-align:center; font-size:12px; color:#7a7a83; padding:0 16px 2px; min-height:16px; }
+  .rm-sub b { color:#cfcfd6; font-weight:700; }
+  .pads { flex:1; display:flex; flex-direction:column; gap:14px; padding:10px 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .pad { flex:1; border:none; border-radius:26px; font-size:30px; font-weight:800; letter-spacing:1px; color:#fff; cursor:pointer; position:relative; transition:transform .07s, box-shadow .15s, filter .15s; box-shadow:0 10px 30px rgba(0,0,0,.35); overflow:hidden; }
+  .pad:active { transform:scale(.98); }
+  .pad.red { background:linear-gradient(160deg,#ff4b3e,#d21404); }
+  .pad.green { background:linear-gradient(160deg,#2fd06a,#0f9b45); }
+  .pad.sel { outline:5px solid #fff; outline-offset:-14px; filter:saturate(1.15); }
+  .pad .chk { position:absolute; top:16px; right:20px; font-size:22px; opacity:0; transition:opacity .15s; }
+  .pad.sel .chk { opacity:1; }
+  .lat { flex:0 0 auto; text-align:center; font-size:13px; color:#7a7a83; padding:2px 0 4px; min-height:20px; }
+  .lat b { color:#cfcfd6; font-weight:700; }
+
+  /* ---------- Écran ---------- */
+  #screen { align-items:center; justify-content:center; background:#111; transition:background .12s ease; }
+  #screen.red { background:#e10600; } #screen.green { background:#12b24a; }
+  #screen .wait { font-size:20px; font-weight:700; color:#6f6f78; text-align:center; padding:24px; }
+  #screen.red .wait, #screen.green .wait { display:none; }
+  #screen .push-hint { position:absolute; top:calc(env(safe-area-inset-top) + 54px); left:20px; right:20px; text-align:center; font-size:13px; line-height:1.45; color:#9a9aa2; }
+  #screen.red .push-hint, #screen.green .push-hint { display:none; }
+  #screen .push-hint button { margin-top:10px; padding:10px 16px; border-radius:12px; border:1px solid #3a3a42; background:#1a1a1e; color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
+  #screen .exit { position:absolute; top:calc(env(safe-area-inset-top) + 10px); right:14px; width:40px; height:40px; border-radius:50%; border:none; background:rgba(0,0,0,.22); color:#fff; font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  #screen .scr-status { position:absolute; bottom:calc(env(safe-area-inset-bottom) + 12px); left:0; right:0; text-align:center; font-size:11px; color:rgba(255,255,255,.55); letter-spacing:.3px; }
+  .ctrl { width:100%; max-width:340px; padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.5); background:rgba(0,0,0,.55); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); color:#fff; font-size:15px; font-weight:800; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.35); transition:transform .07s, background .15s, opacity .15s; }
+  .ctrl:active { transform:scale(.97); }
+  .ctrl.off { opacity:.55; }
+</style>
+</head>
+<body>
+
+  <!-- ACCUEIL -->
+  <section id="home" class="view on">
+    <div class="status"><span class="dot" id="home-dot"></span><span id="home-status">Connexion…</span></div>
+    <h1>Signal Rouge / Vert</h1>
+    <div class="sub">Ouvre cette page sur les deux téléphones. Choisis un rôle sur chacun — ils sont automatiquement reliés.</div>
+    <div class="roles">
+      <button class="role-btn" onclick="startRole('remote')"><span class="ic">🎛️</span><span>Télécommande<small>les deux boutons rouge / vert</small></span></button>
+      <button class="role-btn" onclick="startRole('screen')"><span class="ic">🟥🟩</span><span>Écran<small>affichage plein écran + notifications</small></span></button>
+    </div>
+    <div class="home-ctrls">
+      <button class="ctrl btn-notif" onclick="toggleNotif()">🔔 Notifications : —</button>
+      <button class="ctrl btn-sound" onclick="toggleSound()">🔊 Son des notifs : —</button>
+    </div>
+    <div style="position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;text-align:center;font-size:11px;color:#4a4a52;">v6 · accueil seul</div>
+  </section>
+
+  <!-- TÉLÉCOMMANDE -->
+  <section id="remote" class="view">
+    <div class="rm-head">
+      <button class="rm-back" onclick="goHome()">← Retour</button>
+      <div class="rm-title"><span class="dot" id="rm-dot"></span> Télécommande</div>
+      <span style="width:56px"></span>
+    </div>
+    <div class="rm-sub" id="rm-sub">Écran verrouillé : notification non disponible pour l'instant.</div>
+    <div class="pads">
+      <button class="pad red" id="pad-red" onclick="send('red')">ROUGE<span class="chk">✓</span></button>
+      <button class="pad green" id="pad-green" onclick="send('green')">VERT<span class="chk">✓</span></button>
+    </div>
+    <div class="lat" id="lat">Appuie sur une couleur — elle reste affichée sur l'autre téléphone.</div>
+  </section>
+
+  <!-- ÉCRAN -->
+  <section id="screen" class="view">
+    <button class="exit" onclick="goHome()" title="Quitter">✕</button>
+    <div class="wait">En attente d'un signal…</div>
+    <div class="push-hint" id="push-hint"></div>
+    <div class="scr-status" id="scr-status"></div>
+  </section>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  // ── Canal fixe intégré (identifiant privé unique) ──
+  var CHANNEL = "rvsignal-9f4a2c7e10b6d3";
+  var T_COLOR = CHANNEL + "/color";
+  var T_ACK   = CHANNEL + "/ack";
+  var T_SUB   = CHANNEL + "/sub";    // Écran -> publie son abonnement push (retained)
+  var T_AWAKE = CHANNEL + "/awake";  // Écran -> battement « je suis au premier plan » (retained)
+  var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+
+  // ── Web push ──
+  var VAPID_PUBLIC = "BPol9WQhwybATwH82s040Ee0eQZmyx56Clzqqy9fw2fBEVIXsvgO5STdQyR_iPIcMy_XJ9qnYYiiC1XkuZ_5B20";
+  // ⚠️ Remplace par l'URL de ton Worker Cloudflare (sans slash final)
+  var PUSH_RELAY   = "https://rec-push2.canal7-electros.workers.dev";
+  var AWAKE_STALE  = 8000;           // au-delà : l'écran est considéré verrouillé/fermé
+
+  var client = null, connected = false, role = null, brokerIx = 0;
+  var wakeLock = null;
+  var pings = {};            // id -> t_envoi (télécommande)
+  var lastColor = null;
+
+  var swReg = null;          // service worker (écran + télécommande)
+  var pushSub = null;        // abonnement push de CET appareil (écran)
+  var screenSub = null;      // abonnement de l'écran, reçu par la télécommande
+  var lastAwake = 0;         // dernier battement reçu de l'écran (télécommande)
+  var awakeTimer = null;     // battement émis par l'écran
+  var notifEnabled = true;   // préférence « notifications » (écran)
+  var silentPref  = false;   // préférence « son des notifs coupé » (écran)
+
+  function rid(){ return Math.random().toString(36).slice(2,10); }
+  function $(id){ return document.getElementById(id); }
+  function isStandalone(){
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  }
+  function pushSupported(){
+    return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  }
+  function urlB64ToU8(b64){
+    var pad = "=".repeat((4 - b64.length % 4) % 4);
+    var s = (b64 + pad).replace(/-/g,"+").replace(/_/g,"/");
+    var raw = atob(s), out = new Uint8Array(raw.length);
+    for(var i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+    return out;
+  }
+
+  // ── Statut de connexion (affiché sur toutes les vues) ──
+  function setStatus(txt, state){
+    var msg = txt || (connected ? "Connecté" : "Connexion…");
+    [["home-dot","home-status"],["rm-dot",null],[null,"scr-status"]].forEach(function(p){
+      if(p[0]){ var d=$(p[0]); if(d){ d.className="dot"+(state==="ok"?" ok":state==="off"?" off":""); } }
+      if(p[1]){ var s=$(p[1]); if(s){ s.textContent = (p[1]==="scr-status" ? (connected? "Connecté" : msg) : msg); } }
+    });
+  }
+
+  // ── Service worker (nécessaire au push) ──
+  async function registerSW(){
+    if(!("serviceWorker" in navigator)) return null;
+    try { swReg = await navigator.serviceWorker.register("service-worker.js"); return swReg; }
+    catch(e){ return null; }
+  }
+
+  // ── Connexion MQTT (relais public, connexion maintenue ouverte) ──
+  function connect(){
+    if(typeof mqtt === "undefined"){ setStatus("Librairie non chargée — vérifie ta connexion Internet", "off"); return; }
+    var url = BROKERS[brokerIx % BROKERS.length];
+    try {
+      client = mqtt.connect(url, { clientId:"rv-"+rid(), keepalive:30, reconnectPeriod:2000, connectTimeout:8000, clean:true });
+    } catch(e){ setStatus("Erreur de connexion", "off"); return; }
+
+    client.on("connect", function(){
+      connected = true; setStatus("Connecté", "ok");
+      client.subscribe(T_COLOR, {qos:0});
+      subscribeForRole();
+      if(role === "screen") republishScreenState();
+    });
+    client.on("reconnect", function(){ setStatus("Reconnexion…"); });
+    client.on("close",     function(){ connected=false; setStatus("Hors ligne", "off"); });
+    client.on("error",     function(){ // bascule sur le broker de secours
+      try{ client.end(true); }catch(e){}
+      brokerIx++; if(brokerIx < BROKERS.length*2){ setTimeout(connect, 400); }
+      else setStatus("Relais injoignable", "off");
+    });
+    client.on("message", function(topic, payload){
+      if(topic === T_COLOR){ var m; try{ m=JSON.parse(payload.toString()); }catch(e){ return; } onColor(m); }
+      else if(topic === T_ACK){ var a; try{ a=JSON.parse(payload.toString()); }catch(e){ return; } onAck(a); }
+      else if(topic === T_SUB){ onScreenSub(payload.toString()); }
+      else if(topic === T_AWAKE){ var w; try{ w=JSON.parse(payload.toString()); }catch(e){ return; } if(w&&w.t) lastAwake=w.t; }
+    });
+  }
+
+  function subscribeForRole(){
+    if(!connected || !client) return;
+    if(role === "remote"){ client.subscribe(T_ACK,{qos:0}); client.subscribe(T_SUB,{qos:0}); client.subscribe(T_AWAKE,{qos:0}); }
+  }
+
+  // ── Télécommande : envoi d'une couleur (état figé, message « retained ») ──
+  function send(color){
+    if(!client || !connected) return;
+    var id = rid();
+    pings[id] = Date.now();
+    var msg = JSON.stringify({ c:color, id:id, t:Date.now() });
+    client.publish(T_COLOR, msg, { qos:0, retain:true });
+    lastColor = color;
+    // reflet local immédiat
+    $("pad-red").classList.toggle("sel", color==="red");
+    $("pad-green").classList.toggle("sel", color==="green");
+    if(navigator.vibrate) navigator.vibrate(15);   // sans effet sur iOS, utile sur Android
+    // notification si l'écran est verrouillé/fermé (battement périmé)
+    maybePush(color);
+    // nettoyage des pings trop vieux
+    var now=Date.now(); for(var k in pings){ if(now-pings[k]>10000) delete pings[k]; }
+  }
+
+  async function maybePush(color){
+    if(role !== "remote" || !screenSub) return;
+    // Un écran est abonné -> on envoie toujours le push. La notification n'apparaît
+    // que si l'écran est verrouillé/fermé (iOS ne double pas avec l'affichage direct).
+    try {
+      await fetch(PUSH_RELAY + "/send", {
+        method:"POST", headers:{ "content-type":"application/json" },
+        body: JSON.stringify({ subscription: screenSub, color: color })
+      });
+    } catch(e){}
+  }
+
+  function onScreenSub(str){
+    try { screenSub = JSON.parse(str); } catch(e){ screenSub = null; }
+    updateRemoteSub();
+  }
+  function updateRemoteSub(){
+    var el = $("rm-sub"); if(!el) return;
+    if(screenSub) el.innerHTML = "Écran verrouillé : <b>notification activée</b> 🔔";
+    else el.textContent = "Écran verrouillé : notification non disponible pour l'instant.";
+  }
+
+  // ── Télécommande : réception de l'accusé → mesure de latence ──
+  function onAck(m){
+    if(m && m.id && pings[m.id]){
+      var rtt = Date.now() - pings[m.id];
+      delete pings[m.id];
+      var oneway = Math.max(1, Math.round(rtt/2));
+      $("lat").innerHTML = "Latence ≈ <b>"+oneway+" ms</b> <span style='color:#55555c'>(aller-retour "+rtt+" ms)</span>";
+    }
+  }
+
+  // ── Écran : réception d'une couleur → affichage plein écran + accusé ──
+  function onColor(m){
+    if(!m || (m.c!=="red" && m.c!=="green")) return;
+    lastColor = m.c;
+    if(role === "screen"){
+      var sc = $("screen");
+      sc.classList.remove("red","green");
+      sc.classList.add(m.c);
+      if(!silentPref && navigator.vibrate) navigator.vibrate(20);
+      if(m.id && client && connected){ client.publish(T_ACK, JSON.stringify({ id:m.id }), {qos:0}); }
+    } else if(role === "remote"){
+      $("pad-red").classList.toggle("sel", m.c==="red");
+      $("pad-green").classList.toggle("sel", m.c==="green");
+    }
+  }
+
+  // ── Écran : abonnement push + battement de présence ──
+  async function enablePush(){
+    var hint = $("push-hint");
+    if(!pushSupported() || !isStandalone()){
+      hint.innerHTML = "Pour recevoir la couleur même écran verrouillé :<br>ouvre cette page puis <b>Partager → Sur l'écran d'accueil</b>, et rouvre-la depuis l'icône.";
+      return;
+    }
+    try {
+      if(!swReg) await registerSW();
+      await navigator.serviceWorker.ready;
+      var perm = Notification.permission;
+      if(perm === "default") perm = await Notification.requestPermission();
+      if(perm !== "granted"){
+        notifEnabled = false; savePrefs(); applyPrefsUI();
+        hint.innerHTML = "Notifications refusées. Active-les dans <b>Réglages → Notifications</b> pour être prévenu écran verrouillé.";
+        return;
+      }
+      pushSub = await swReg.pushManager.getSubscription();
+      if(!pushSub){
+        pushSub = await swReg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: urlB64ToU8(VAPID_PUBLIC) });
+      }
+      if(client && connected) client.publish(T_SUB, JSON.stringify(pushSub), { qos:0, retain:true });
+      hint.innerHTML = "🔔 Notifications activées. Tu peux verrouiller ou fermer : la couleur arrivera en notification.";
+    } catch(e){
+      hint.innerHTML = "Notifications indisponibles sur cet appareil. L'affichage direct fonctionne quand l'écran est allumé.";
+    }
+  }
+
+  // Coupe les notifications : efface l'abonnement retenu -> la télécommande arrête d'envoyer des push.
+  function disablePush(){
+    var hint = $("push-hint");
+    if(client && connected) client.publish(T_SUB, "", { qos:0, retain:true });
+    if(hint) hint.innerHTML = "🔕 Notifications coupées sur cet écran. La couleur s'affiche toujours en direct quand l'écran est allumé.";
+  }
+
+  // ── Préférences (notifications on/off, son des notifs coupé) ──
+  function loadPrefs(){
+    try { notifEnabled = localStorage.getItem("rv-notif")  !== "0"; } catch(e){ notifEnabled = true; }
+    try { silentPref   = localStorage.getItem("rv-silent") === "1"; } catch(e){ silentPref = false; }
+  }
+  function savePrefs(){
+    try { localStorage.setItem("rv-notif", notifEnabled ? "1" : "0"); localStorage.setItem("rv-silent", silentPref ? "1" : "0"); } catch(e){}
+    mirrorSilentToCache();   // le service worker lit cette valeur pour (dé)silencier la notif
+  }
+  async function mirrorSilentToCache(){
+    try { var c = await caches.open("rv-prefs"); await c.put("silent-pref", new Response(silentPref ? "1" : "0")); } catch(e){}
+  }
+  function applyPrefsUI(){
+    var nt = "🔔 Notifications : " + (notifEnabled ? "activées" : "coupées");
+    var st = (silentPref ? "🔇" : "🔊") + " Son des notifs : " + (silentPref ? "coupé" : "activé");
+    document.querySelectorAll(".btn-notif").forEach(function(b){ b.textContent = nt; b.classList.toggle("off", !notifEnabled); });
+    document.querySelectorAll(".btn-sound").forEach(function(b){ b.textContent = st; b.classList.toggle("off", silentPref); });
+  }
+
+  function startAwake(){
+    stopAwake();
+    var beat = function(){ if(client && connected && role==="screen") client.publish(T_AWAKE, JSON.stringify({t:Date.now()}), {qos:0, retain:true}); };
+    beat(); awakeTimer = setInterval(beat, 4000);
+  }
+  function stopAwake(){ if(awakeTimer){ clearInterval(awakeTimer); awakeTimer=null; } }
+
+  function republishScreenState(){
+    if(client && connected){
+      if(!notifEnabled) client.publish(T_SUB, "", { qos:0, retain:true });           // notifs coupées -> efface
+      else if(pushSub)  client.publish(T_SUB, JSON.stringify(pushSub), { qos:0, retain:true }); // sinon on attend enablePush
+    }
+    if(role==="screen") startAwake();
+  }
+
+  // ── Garder l'écran allumé (mode Écran) ──
+  async function keepAwake(on){
+    try{
+      if(on && "wakeLock" in navigator){ wakeLock = await navigator.wakeLock.request("screen"); }
+      else if(!on && wakeLock){ await wakeLock.release(); wakeLock=null; }
+    }catch(e){}
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState==="visible" && role==="screen"){ keepAwake(true); startAwake(); if(notifEnabled) enablePush(); else disablePush(); }
+  });
+
+  // ── Navigation entre les vues ──
+  function show(id){ ["home","remote","screen"].forEach(function(v){ $(v).classList.toggle("on", v===id); }); }
+
+  window.startRole = function(r){
+    role = r;
+    if(r==="remote"){ show("remote"); keepAwake(false); stopAwake();
+      subscribeForRole();
+      updateRemoteSub();
+      if(lastColor){ $("pad-red").classList.toggle("sel",lastColor==="red"); $("pad-green").classList.toggle("sel",lastColor==="green"); }
+    }
+    if(r==="screen"){ show("screen"); keepAwake(true);
+      var sc=$("screen"); sc.classList.remove("red","green"); if(lastColor) sc.classList.add(lastColor);
+      applyPrefsUI();
+      if(notifEnabled) enablePush().then(function(){ if(client && connected) startAwake(); });
+      else { disablePush(); if(client && connected) startAwake(); }
+    }
+  };
+  window.goHome = function(){ role=null; keepAwake(false); stopAwake(); show("home"); };
+  window.send = send;
+  window.enablePush = function(){ enablePush().then(function(){ if(client && connected) startAwake(); }); };
+  window.setNotif = function(on){
+    notifEnabled = on; savePrefs(); applyPrefsUI();
+    if(role!=="screen") return;
+    if(on) enablePush().then(function(){ if(client && connected) startAwake(); });
+    else disablePush();
+  };
+  window.setSilent  = function(on){ silentPref = on; savePrefs(); applyPrefsUI(); };
+  window.toggleNotif = function(){ window.setNotif(!notifEnabled); };
+  window.toggleSound = function(){ window.setSilent(!silentPref); };
+
+  // Démarrage
+  loadPrefs();
+  mirrorSilentToCache();
+  applyPrefsUI();
+  registerSW();
+  connect();
+})();
+</script>
+</body>
+</html>

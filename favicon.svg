@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#12b24a"/>
+  <polygon points="64,0 64,64 0,64" fill="#e10600"/>
+  <g font-family="Poppins, Arial, sans-serif" font-weight="800" fill="#fff"
+     stroke="#0a0a0c" stroke-width="1.4" paint-order="stroke" text-anchor="middle">
+    <text x="32" y="24" font-size="18">REC</text>
+    <text x="32" y="38" font-size="11">or</text>
+    <text x="32" y="55" font-size="18">NOT</text>
+  </g>
+</svg>
